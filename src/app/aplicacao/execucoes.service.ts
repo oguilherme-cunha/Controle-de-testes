@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { ExecucoesRepository, type NovoResultado, type Resultado } from '../dados/repositorios';
+import type { NovoResultado, Resultado } from '@dominio';
+import { ExecucoesRepository } from '../dados/repositorios';
 import { Gravacao } from './gravacao';
 
 /** Casos de uso dos resultados (um tester em um caso). */

@@ -35,6 +35,12 @@ export class SupabaseAutenticacao extends Autenticacao {
     await this.sb.auth.signOut();
   }
 
+  /** O Supabase renova o token sozinho quando está para vencer. */
+  async token(): Promise<string | null> {
+    const { data } = await this.sb.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
+
   private async atualizar(sessao: Session | null): Promise<void> {
     const email = sessao?.user.email;
     let editor = false;

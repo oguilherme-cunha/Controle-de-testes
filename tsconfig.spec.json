@@ -4,12 +4,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": [
-      "vitest/globals"
+      "vitest/globals",
+      "node"
     ]
   },
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
-    "dominio/**/*.ts"
+    "dominio/**/*.ts",
+    "server/**/*.ts"
+  ],
+  "exclude": [
+    "server/dev.ts"
   ]
 }

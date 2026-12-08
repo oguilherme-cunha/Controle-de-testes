@@ -21,4 +21,6 @@ export abstract class Autenticacao {
   /** Lança ErroAplicacao com mensagem amigável se não conseguir entrar. */
   abstract entrar(email: string, senha: string): Promise<void>;
   abstract sair(): Promise<void>;
+  /** Token de acesso para chamar a API (null sem login). */
+  abstract token(): Promise<string | null>;
 }

@@ -1,24 +1,27 @@
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { Autenticacao } from './core/autenticacao';
+import { autenticacaoInterceptor } from './dados/http/autenticacao.interceptor';
+import {
+  HttpCasosRepository,
+  HttpExecucoesRepository,
+  HttpRelatorioRepository,
+  HttpTestersRepository,
+} from './dados/http/repositorios-http';
 import { CasosRepository, ExecucoesRepository, RelatorioRepository, TestersRepository } from './dados/repositorios';
 import { SupabaseAutenticacao } from './dados/supabase/autenticacao-supabase';
-import {
-  SupabaseCasosRepository,
-  SupabaseExecucoesRepository,
-  SupabaseRelatorioRepository,
-  SupabaseTestersRepository,
-} from './dados/supabase/repositorios-supabase';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideHttpClient(withFetch(), withInterceptors([autenticacaoInterceptor])),
 
     // Inversão de dependência: o app só conhece as abstrações.
-    // Para trocar o Supabase pela API, basta mudar as classes abaixo.
+    // Login pelo Supabase Auth; dados pela API (/api).
     { provide: Autenticacao, useClass: SupabaseAutenticacao },
-    { provide: RelatorioRepository, useClass: SupabaseRelatorioRepository },
-    { provide: CasosRepository, useClass: SupabaseCasosRepository },
-    { provide: TestersRepository, useClass: SupabaseTestersRepository },
-    { provide: ExecucoesRepository, useClass: SupabaseExecucoesRepository },
+    { provide: RelatorioRepository, useClass: HttpRelatorioRepository },
+    { provide: CasosRepository, useClass: HttpCasosRepository },
+    { provide: TestersRepository, useClass: HttpTestersRepository },
+    { provide: ExecucoesRepository, useClass: HttpExecucoesRepository },
   ],
 };

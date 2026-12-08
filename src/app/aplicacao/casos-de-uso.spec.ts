@@ -1,15 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { CamposCaso, DadosRelatorio } from '@dominio';
+import type { CamposTesterCompleto, DadosRelatorio, NovoCaso, NovoResultado, Resultado } from '@dominio';
 import { Autenticacao, type Usuario } from '../core/autenticacao';
 import {
   CasosRepository,
   ExecucoesRepository,
   RelatorioRepository,
   TestersRepository,
-  type CamposTesterCompleto,
-  type NovoResultado,
-  type Resultado,
 } from '../dados/repositorios';
 import { CasosService } from './casos.service';
 import { RelatorioStore } from './relatorio.store';
@@ -26,6 +23,9 @@ class AuthFalsa extends Autenticacao {
   async iniciar() {}
   async entrar() {}
   async sair() {}
+  async token() {
+    return 'token';
+  }
 }
 
 class BancoFalso {
@@ -47,8 +47,9 @@ class CasosFalso extends CasosRepository {
   constructor(private banco: BancoFalso) {
     super();
   }
-  async criar(d: CamposCaso) {
-    this.banco.log.push(`criar caso ${d.titulo}/${d.modulo}`);
+  async criar(d: NovoCaso) {
+    const primeiro = d.primeiroResultado ? ` + tester ${d.primeiroResultado.testerId}` : "";
+    this.banco.log.push(`criar caso ${d.titulo}/${d.modulo}${primeiro}`);
     return 42;
   }
   async editar(id: number) {
@@ -90,9 +91,6 @@ class ExecucoesFalso extends ExecucoesRepository {
   async atribuir(testerId: number, ids: readonly number[]) {
     this.banco.log.push(`atribuir ${ids.join(',')} a ${testerId}`);
   }
-  async removerPendentesDoTester(testerId: number) {
-    this.banco.log.push(`remover pendentes de ${testerId}`);
-  }
 }
 
 function configurar() {
@@ -111,23 +109,22 @@ function configurar() {
 }
 
 describe('casos de uso', () => {
-  it('criar caso com primeiro tester grava o caso, o resultado e recarrega', async () => {
+  it('criar caso com primeiro tester é uma única chamada e recarrega', async () => {
     const { banco } = configurar();
     await TestBed.inject(CasosService).criar(
       { titulo: '  Emitir nota ', modulo: ' Faturamento ' },
       { testerId: 7, status: 'aprovado', data: '2026-12-08', observacoes: '' },
     );
     expect(banco.log).toEqual([
-      'criar caso Emitir nota/Faturamento',
-      'criar resultado caso=42 tester=7 aprovado',
+      'criar caso   Emitir nota / Faturamento  + tester 7',
       'carregar',
     ]);
   });
 
-  it('excluir tester remove as atribuições pendentes antes', async () => {
+  it('excluir tester é uma única chamada (o servidor cuida das pendências)', async () => {
     const { banco } = configurar();
     await TestBed.inject(TestersService).excluir(3);
-    expect(banco.log).toEqual(['remover pendentes de 3', 'excluir tester 3', 'carregar']);
+    expect(banco.log).toEqual(['excluir tester 3', 'carregar']);
   });
 
   it('sem permissão de edição nada é gravado', async () => {

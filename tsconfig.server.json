@@ -1,0 +1,9 @@
+/* Verificação de tipos da API (api/ e server/), que roda no Node. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["api/**/*.ts", "server/**/*.ts", "dominio/**/*.ts", "src/environments/*.ts"],
+  "exclude": ["**/*.spec.ts"]
+}

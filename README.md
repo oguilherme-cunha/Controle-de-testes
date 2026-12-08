@@ -2,46 +2,70 @@
 
 Aplicação web para acompanhar a homologação de um sistema: **casos de teste**, **testers** e o **resultado de cada pessoa em cada caso**, com resumo por status e por área, filtros e edição pelo próprio site.
 
-**Stack:** Angular 22 (standalone, signals, zoneless) · TypeScript estrito · Supabase (Postgres + Auth + RLS) · Vitest · Vercel
+**Stack:** Angular 22 (standalone, signals, zoneless) · API em Node/TypeScript (Vercel Functions, zod) · Supabase (Postgres + Auth + RLS) · Vitest
 
 ---
 
 ## Arquitetura
 
-O código é dividido em camadas. Cada camada só conhece as que estão abaixo dela, e o acesso aos dados é feito por **abstrações**: a troca do Supabase por uma API própria acontece em um único arquivo ([app.config.ts](src/app/app.config.ts)).
+O projeto tem um **front** (Angular) e uma **API** (funções Node da Vercel). Os dois compartilham o `dominio/`, então as regras de negócio são as mesmas dos dois lados. Em cada lado, o código só depende de **abstrações**: o front conhece contratos de repositório, e a API conhece "portas". As implementações concretas são escolhidas num único ponto ([app.config.ts](src/app/app.config.ts) no front, [tratar.ts](server/http/tratar.ts) na API).
 
 ```mermaid
-flowchart TD
-    UI["funcionalidades/ + ui/<br/>componentes Angular"]
-    APP["aplicacao/<br/>casos de uso e estado (RelatorioStore)"]
-    CONTRATOS["dados/repositorios.ts<br/>contratos (classes abstratas)"]
-    SUPA["dados/supabase/<br/>implementação atual"]
-    DOM["dominio/<br/>regras de negócio em TypeScript puro"]
-
-    UI --> APP
-    UI --> DOM
-    APP --> CONTRATOS
+flowchart LR
+    subgraph Front["Front (Angular)"]
+        UI["funcionalidades/ + ui/"] --> APP["aplicacao/<br/>casos de uso + RelatorioStore"]
+        APP --> REPO["dados/repositorios.ts<br/>contratos"]
+        HTTP["dados/http/<br/>repositórios HTTP + interceptor"] -. implementa .-> REPO
+    end
+    subgraph API["API (Vercel Functions)"]
+        ROTAS["server/http/<br/>rotas + validação (zod)"] --> UC["server/casos-de-uso/"]
+        UC --> PORTAS["server/portas.ts"]
+        INFRA["server/infra/supabase.ts"] -. implementa .-> PORTAS
+    end
+    DOM["dominio/<br/>entidades, regras, contratos"]
+    HTTP -- "fetch /api + token" --> ROTAS
+    INFRA -- "token do usuário (RLS)" --> DB[(Supabase)]
+    Front -- "login (Supabase Auth)" --> DB
     APP --> DOM
-    SUPA -. implementa .-> CONTRATOS
-    SUPA --> DB[(Supabase)]
+    UC --> DOM
 ```
 
 | Pasta | Responsabilidade |
 |---|---|
-| [dominio/](dominio/) | Entidades (`Caso`, `Tester`, `Execucao`) e o `Relatorio`, que liga os dados e responde às consultas (status, período, resumo por área, duplicados). Sem Angular nem Supabase, para ser reaproveitado pela API. |
-| [src/app/dados/](src/app/dados/) | Contratos dos repositórios e a implementação com Supabase. |
-| [src/app/aplicacao/](src/app/aplicacao/) | Casos de uso (`CasosService`, `TestersService`, `ExecucoesService`), a `Gravacao`, que confere a permissão e recarrega o estado depois de cada alteração, e o `RelatorioStore`. |
+| [dominio/](dominio/) | Entidades (`Caso`, `Tester`, `Execucao`), o `Relatorio` (liga os dados e responde às consultas), validações e os contratos das requisições. TypeScript puro, usado pelo front e pela API. |
+| [api/](api/) | Função da Vercel que atende todo `/api/*` e repassa para `server/`. |
+| [server/http/](server/http/) | Roteador, validação dos dados com zod, rotas e tradução de erros para HTTP. |
+| [server/casos-de-uso/](server/casos-de-uso/) | Regras das operações: permissão de editor, campos obrigatórios, caso + primeiro resultado gravados juntos (com desfazimento se falhar). |
+| [server/infra/](server/infra/) | Repositórios com Supabase, usando o token de quem chamou (o RLS continua valendo). |
+| [src/app/dados/](src/app/dados/) | Contratos dos repositórios, a implementação HTTP e o login com Supabase Auth. |
+| [src/app/aplicacao/](src/app/aplicacao/) | Casos de uso do front, a `Gravacao` (confere a permissão e recarrega o estado) e o `RelatorioStore`. |
 | [src/app/core/](src/app/core/) | Serviços de base: autenticação (abstrata), tema, avisos, navegação e modais. |
 | [src/app/ui/](src/app/ui/) | Componentes reutilizáveis: filtro multisseleção, selo de status, barra de progresso, paginação, janela modal. |
 | [src/app/funcionalidades/](src/app/funcionalidades/) | As telas: cabeçalho, resumo, abas de casos e testers, modais de edição. |
 | [supabase/](supabase/) | SQL das tabelas e das regras de acesso. |
 | [legado/](legado/) | Versão anterior (HTML/JS puro), mantida como referência da migração. |
 
+### API
+
+| Método e endereço | O que faz |
+|---|---|
+| `GET /api/relatorio` | Testers, casos e resultados (público) |
+| `POST /api/casos` | Cria um caso, com o primeiro resultado opcional |
+| `PATCH` / `DELETE /api/casos/:id` | Edita / exclui um caso |
+| `POST /api/execucoes` | Adiciona um tester a um caso, com o resultado |
+| `PATCH` / `DELETE /api/execucoes/:id` | Edita / remove um resultado |
+| `POST /api/testers` | Cria um tester |
+| `PATCH` / `DELETE /api/testers/:id` | Edita / exclui um tester (as pendências saem junto) |
+| `POST /api/testers/:id/atribuicoes` | Atribui vários casos ao tester |
+
+Operações de escrita exigem `Authorization: Bearer <token do Supabase Auth>` de um editor. Erros voltam como `{ "erro": "mensagem" }` com o status adequado (400, 401, 403, 404, 409).
+
 ### Decisões
 
-- **Inversão de dependência:** componentes e casos de uso dependem de `CasosRepository`, `Autenticacao` etc. Os testes de [casos-de-uso.spec.ts](src/app/aplicacao/casos-de-uso.spec.ts) usam implementações falsas em memória, sem banco.
+- **Inversão de dependência:** os casos de uso, nos dois lados, dependem de abstrações. Os testes usam implementações em memória: [casos-de-uso.spec.ts](src/app/aplicacao/casos-de-uso.spec.ts) no front e [api.spec.ts](server/http/api.spec.ts) na API, que exercita rotas, validação e permissões sem banco.
+- **Domínio compartilhado:** validações e contratos ficam em `dominio/`, então front e API usam as mesmas regras.
+- **Segurança em três camadas:** a interface só mostra a edição para editores, a API confere a permissão, e o banco recusa alterações de quem não é editor (RLS em [supabase/](supabase/)). A API usa o token do próprio usuário, então não precisa da chave secreta.
 - **Domínio imutável:** cada carga gera um novo `Relatorio`; as telas derivam tudo com `computed()`.
-- **Segurança em duas camadas:** a interface só mostra a edição para editores, e o banco recusa alterações de quem não é editor (RLS em [supabase/](supabase/)).
 - **Composição em vez de herança:** o estado de "salvando/erro" dos formulários é um objeto (`EstadoGravacao`) usado por cada modal.
 
 ---
@@ -52,18 +76,19 @@ Requisito: **Node.js 24 ou mais novo** (a versão usada está em [.node-version]
 
 ```bash
 npm install
-npm start            # http://localhost:4200
+npm run dev          # API em :3000 + site em http://localhost:4200
 ```
 
 | Comando | O que faz |
 |---|---|
-| `npm start` | Servidor de desenvolvimento |
+| `npm run dev` | Sobe a API e o site juntos (o Angular repassa `/api` para a API, ver [proxy.conf.json](proxy.conf.json)) |
+| `npm start` / `npm run api` | Só o site / só a API |
 | `npm test` | Testes unitários (Vitest), em modo de observação |
 | `npm test -- --watch=false` | Testes uma única vez |
-| `npm run typecheck` | Verificação de tipos do app e dos testes |
+| `npm run typecheck` | Verificação de tipos do app, dos testes e da API |
 | `npm run build` | Build de produção em `dist/relatorio-de-testes/browser` |
 
-O endereço do Supabase e a chave pública ficam em [src/environments/environment.ts](src/environments/environment.ts). A chave pública (`sb_publishable_...`) pode ficar no código: quem protege os dados são as regras do banco. **Nunca** coloque ali a chave secreta (`service_role`).
+O endereço do Supabase e a chave pública ficam em [src/environments/environment.ts](src/environments/environment.ts). A API usa os mesmos valores, a menos que as variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` estejam definidas. A chave pública (`sb_publishable_...`) pode ficar no código: quem protege os dados são as regras do banco. **Nunca** coloque ali a chave secreta (`service_role`).
 
 O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda verificação de tipos, testes e build a cada push e pull request.
 
@@ -96,7 +121,7 @@ Só edita quem **tem usuário** e **está na tabela `editores`**. Os demais visi
 
 ## Publicação (Vercel)
 
-A configuração está em [vercel.json](vercel.json): a Vercel roda `npm run build` e publica `dist/relatorio-de-testes/browser`. Cada push na `main` publica o site; cada push em outra branch gera um link de prévia.
+A configuração está em [vercel.json](vercel.json): a Vercel roda `npm run build`, publica `dist/relatorio-de-testes/browser` e transforma [api/index.ts](api/index.ts) numa função que atende todo `/api/*`. Cada push na `main` publica o site; cada push em outra branch gera um link de prévia.
 
 ---
 

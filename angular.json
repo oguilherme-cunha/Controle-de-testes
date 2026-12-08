@@ -54,6 +54,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "relatorio-de-testes:build:production"
@@ -67,7 +70,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "include": ["**/*.spec.ts", "../dominio/**/*.spec.ts"]
+            "include": ["**/*.spec.ts", "../dominio/**/*.spec.ts", "../server/**/*.spec.ts"]
           }
         }
       }
