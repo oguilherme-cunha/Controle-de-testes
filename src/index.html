@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>RelatorioDeTestes</title>
+  <title>Relatório de Testes — Reforma Tributária / Protheus</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // aplica o tema salvo antes de desenhar a página (evita "piscar" claro)
+    try { if (localStorage.getItem('tema') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

@@ -1,4 +1,4 @@
-# Arquivos que ficam no GitHub, mas NÃO são publicados no site
+# Arquivos que ficam no GitHub, mas não vão para o build na Vercel
 README.md
 supabase/
-.gitignore
+legado/
