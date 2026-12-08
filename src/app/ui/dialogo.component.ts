@@ -22,7 +22,7 @@ import {
       [class.modal-pequeno]="pequeno()"
       [attr.aria-label]="titulo()"
       (close)="fechar.emit()"
-      (click)="$event.target === dialogo && dialogo.close()"
+      (click)="fecharSeFundo($event, dialogo)"
     >
       <div class="modal-head">
         <h2>{{ titulo() }}</h2>
@@ -38,6 +38,11 @@ export class DialogoComponent {
   readonly fechar = output<void>();
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+
+  /** Clique no fundo (fora da caixa) fecha. Não pode retornar false: o Angular cancelaria o clique (e o submit). */
+  protected fecharSeFundo(evento: MouseEvent, dialogo: HTMLDialogElement): void {
+    if (evento.target === dialogo) dialogo.close();
+  }
 
   constructor() {
     afterNextRender(() => this.dialogo().nativeElement.showModal());
