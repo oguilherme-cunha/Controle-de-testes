@@ -1,4 +1,6 @@
-# Arquivos que ficam no GitHub, mas não vão para o build na Vercel
-README.md
-supabase/
-legado/
+# Arquivos que ficam no GitHub, mas não vão para o build na Vercel.
+# A barra inicial prende a regra à raiz: sem ela, "supabase/" também
+# ignoraria src/app/dados/supabase/ e quebraria o build.
+/README.md
+/supabase/
+/legado/
