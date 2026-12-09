@@ -5,12 +5,14 @@ import { DialogoComponent } from './dialogo.component';
 @Component({
   imports: [DialogoComponent],
   template: `
-    <app-dialogo titulo="Teste">
+    <app-dialogo titulo="Teste" (fechar)="fechou = fechou + 1">
       <button type="submit" id="dentro">Salvar</button>
     </app-dialogo>
   `,
 })
-class HospedeiroComponent {}
+class HospedeiroComponent {
+  fechou = 0;
+}
 
 describe('DialogoComponent', () => {
   it('não cancela cliques dentro da caixa (senão o submit dos formulários não acontece)', () => {
@@ -22,5 +24,15 @@ describe('DialogoComponent', () => {
     botao.dispatchEvent(clique);
 
     expect(clique.defaultPrevented).toBe(false);
+  });
+
+  it('clique fora da caixa (no fundo) não fecha', () => {
+    const fixture = TestBed.createComponent(HospedeiroComponent);
+    fixture.detectChanges();
+    const dialogo = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+
+    dialogo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(fixture.componentInstance.fechou).toBe(0);
   });
 });

@@ -10,7 +10,8 @@ import {
 
 /**
  * Janela modal (<dialog>) com título e botão de fechar. Abre ao ser
- * criada; Esc, ✕ e clique fora emitem `fechar`.
+ * criada; Esc e ✕ emitem `fechar`. Clique fora NÃO fecha: arrastar o mouse
+ * para selecionar um texto e soltar fora da caixa perdia o que foi digitado.
  */
 @Component({
   selector: 'app-dialogo',
@@ -22,7 +23,6 @@ import {
       [class.modal-pequeno]="pequeno()"
       [attr.aria-label]="titulo()"
       (close)="fechar.emit()"
-      (click)="fecharSeFundo($event, dialogo)"
     >
       <div class="modal-head">
         <h2>{{ titulo() }}</h2>
@@ -38,11 +38,6 @@ export class DialogoComponent {
   readonly fechar = output<void>();
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
-
-  /** Clique no fundo (fora da caixa) fecha. Não pode retornar false: o Angular cancelaria o clique (e o submit). */
-  protected fecharSeFundo(evento: MouseEvent, dialogo: HTMLDialogElement): void {
-    if (evento.target === dialogo) dialogo.close();
-  }
 
   constructor() {
     afterNextRender(() => this.dialogo().nativeElement.showModal());

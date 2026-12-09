@@ -265,10 +265,13 @@ form.gravando .btn-confirmar::after { content: "…"; }
   display: inline-block; padding: 7px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600;
   border: 1px solid var(--border); background: var(--bg);
 }
+.segmentado span { transition: border-color .15s, background-color .15s; }
+.segmentado label:hover input:not(:checked) + span { border-color: var(--primary); color: var(--primary); }
+/* data-status (e não value): no Angular [value] vira propriedade, não atributo do HTML */
 .segmentado input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
-.segmentado input[value="aprovado"]:checked + span { background: var(--aprovado); border-color: var(--aprovado); color: var(--badge-texto); }
-.segmentado input[value="reprovado"]:checked + span { background: var(--reprovado); border-color: var(--reprovado); color: var(--badge-texto); }
-.segmentado input[value="pendente"]:checked + span { background: var(--pendente); border-color: var(--pendente); color: var(--badge-texto); }
+.segmentado input[data-status="aprovado"]:checked + span { background: var(--aprovado); border-color: var(--aprovado); color: var(--badge-texto); }
+.segmentado input[data-status="reprovado"]:checked + span { background: var(--reprovado); border-color: var(--reprovado); color: var(--badge-texto); }
+.segmentado input[data-status="pendente"]:checked + span { background: var(--pendente); border-color: var(--pendente); color: var(--badge-texto); }
 .erro-form { color: var(--reprovado); font-size: .85rem; margin-top: 12px; font-weight: 600; }
 .modal-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
 

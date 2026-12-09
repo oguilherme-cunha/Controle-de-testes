@@ -34,7 +34,7 @@
             <span>Resultado</span>
             <div class="segmentado">
               @for (s of statusOpcoes; track s.valor) {
-                <label><input type="radio" formControlName="status" [value]="s.valor" /><span>{{ s.rotulo }}</span></label>
+                <label><input type="radio" formControlName="status" [value]="s.valor" [attr.data-status]="s.valor" /><span>{{ s.rotulo }}</span></label>
               }
             </div>
           </fieldset>

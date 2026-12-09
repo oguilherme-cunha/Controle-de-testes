@@ -54,6 +54,7 @@ import { EstadoGravacao } from './estado-gravacao';
                     type="radio"
                     formControlName="status"
                     [value]="s.valor"
+                    [attr.data-status]="s.valor"
                     [attr.autofocus]="execucao()?.status === s.valor ? '' : null"
                   /><span>{{ s.rotulo }}</span>
                 </label>
