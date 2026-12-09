@@ -1,7 +1,9 @@
 import type {
   CamposCaso,
+  CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
+  NovoPeriodo,
   NovoResultado,
   Resultado,
 } from '../dominio';
@@ -13,6 +15,7 @@ import type {
  */
 
 export interface RelatorioRepositorio {
+  /** Testers, casos, o período atual e só os resultados dele. */
   carregar(): Promise<DadosRelatorio>;
 }
 
@@ -37,6 +40,15 @@ export interface ExecucoesRepositorio {
   removerPendentesDoTester(testerId: number): Promise<void>;
 }
 
+export interface PeriodosRepositorio {
+  /**
+   * O novo período passa a ser o atual. Com `manterTesters`, já nasce com
+   * as atribuições do anterior zeradas; sem, começa vazio. Tudo ou nada.
+   */
+  criar(dados: NovoPeriodo): Promise<void>;
+  editar(id: number, dados: CamposPeriodo): Promise<void>;
+}
+
 /** Quem faz a requisição. */
 export interface Permissoes {
   /** Lança 401 sem login e 403 se não for editor. */
@@ -49,5 +61,6 @@ export interface Dependencias {
   casos: CasosRepositorio;
   testers: TestersRepositorio;
   execucoes: ExecucoesRepositorio;
+  periodos: PeriodosRepositorio;
   permissoes: Permissoes;
 }

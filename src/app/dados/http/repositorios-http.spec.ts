@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Autenticacao } from '../../core/autenticacao';
 import { autenticacaoInterceptor } from './autenticacao.interceptor';
-import { HttpCasosRepository, HttpExecucoesRepository } from './repositorios-http';
+import { HttpCasosRepository, HttpExecucoesRepository, HttpPeriodosRepository } from './repositorios-http';
 
 function configurar(token: string | null) {
   TestBed.configureTestingModule({
@@ -13,6 +13,7 @@ function configurar(token: string | null) {
       { provide: Autenticacao, useValue: { token: async () => token } },
       HttpCasosRepository,
       HttpExecucoesRepository,
+      HttpPeriodosRepository,
     ],
   });
   return TestBed.inject(HttpTestingController);
@@ -56,6 +57,35 @@ describe('repositórios HTTP', () => {
       .expectOne('/api/testers/1/atribuicoes')
       .flush({ erro: 'algum desses casos já estava atribuído.' }, { status: 409, statusText: 'Conflict' });
     await expect(promessa).rejects.toThrow('algum desses casos já estava atribuído.');
+  });
+
+  it('abre e edita período pelos endereços da API', async () => {
+    const http = configurar('abc');
+    const repo = TestBed.inject(HttpPeriodosRepository);
+    const dados = {
+      codigo: 'RT-2',
+      nome: 'Reforma',
+      ambiente: '',
+      responsavel: 'Ana',
+      objetivo: '',
+      dataInicio: '2027-01-04',
+      dataFim: '2027-01-29',
+    };
+
+    const abrir = repo.abrir({ ...dados, manterTesters: true });
+    await umInstante();
+    const post = http.expectOne('/api/periodos');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ ...dados, manterTesters: true });
+    post.flush({}, { status: 201, statusText: 'Created' });
+    await abrir;
+
+    const editar = repo.editar(4, dados);
+    await umInstante();
+    const patch = http.expectOne('/api/periodos/4');
+    expect(patch.request.method).toBe('PATCH');
+    patch.flush(null, { status: 204, statusText: 'No Content' });
+    await editar;
   });
 
   it('falha de rede vira mensagem amigável', async () => {

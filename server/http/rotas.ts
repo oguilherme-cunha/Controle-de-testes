@@ -1,11 +1,14 @@
 import { CasosDeUso } from '../casos-de-uso/casos';
 import { ExecucoesDeUso } from '../casos-de-uso/execucoes';
+import { PeriodosDeUso } from '../casos-de-uso/periodos';
 import { TestersDeUso } from '../casos-de-uso/testers';
 import {
   esquemaAtribuicao,
   esquemaCaso,
   esquemaNovoCaso,
+  esquemaNovoPeriodo,
   esquemaNovoResultado,
+  esquemaPeriodo,
   esquemaResultado,
   esquemaTester,
   validarCorpo,
@@ -63,4 +66,14 @@ export const rotas = new Roteador()
     const { casoIds } = validarCorpo(esquemaAtribuicao, corpo);
     await new ExecucoesDeUso(deps).atribuir(validarId(params['id']), casoIds);
     return criado({});
+  })
+
+  // períodos de teste (o mais recente é o atual)
+  .adicionar('POST', '/api/periodos', async ({ deps, corpo }) => {
+    await new PeriodosDeUso(deps).abrir(validarCorpo(esquemaNovoPeriodo, corpo));
+    return criado({});
+  })
+  .adicionar('PATCH', '/api/periodos/:id', async ({ deps, corpo, params }) => {
+    await new PeriodosDeUso(deps).editar(validarId(params['id']), validarCorpo(esquemaPeriodo, corpo));
+    return semConteudo();
   });

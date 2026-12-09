@@ -26,6 +26,18 @@ export const esquemaResultado = z.object(resultado);
 
 export const esquemaNovoResultado = z.object({ ...resultado, casoId: id, testerId: id });
 
+export const esquemaPeriodo = z.object({
+  codigo: texto(60),
+  nome: texto(150),
+  ambiente: texto(80),
+  responsavel: texto(150),
+  objetivo: texto(1000),
+  dataInicio: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'use o formato AAAA-MM-DD'),
+  dataFim: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'use o formato AAAA-MM-DD'),
+});
+
+export const esquemaNovoPeriodo = esquemaPeriodo.extend({ manterTesters: z.boolean() });
+
 export const esquemaAtribuicao = z.object({ casoIds: z.array(id).max(1000) });
 
 /** Valida o corpo; erros viram 400 com o primeiro problema encontrado. */

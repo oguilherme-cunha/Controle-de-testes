@@ -92,6 +92,16 @@ h2 { font-size: 1.15rem; margin-bottom: 20px; }
 .info dt { font-size: .78rem; color: var(--muted); text-transform: uppercase; }
 .info dd { font-weight: 600; }
 .objetivo { margin-top: 20px; color: var(--muted); }
+.card-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.card-titulo h2 { margin-bottom: 0; }
+.card-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.campo-opcao { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .9rem; }
+.campo-opcao input { margin-top: 3px; accent-color: var(--primary); width: 16px; height: 16px; flex: none; }
+.campo-opcao small { display: block; color: var(--muted); font-size: .8rem; }
+.aviso-periodo {
+  margin-bottom: 18px; padding: 12px 14px; border-radius: 8px; font-size: .88rem;
+  border-left: 3px solid var(--pendente); background: color-mix(in srgb, var(--pendente) 12%, var(--card));
+}
 
 /* Resumo */
 .resumo { display: flex; gap: 36px; align-items: center; flex-wrap: wrap; }

@@ -125,14 +125,14 @@ describe('Tester', () => {
 });
 
 describe('consultas do Relatorio', () => {
-  it('periodo vai da menor à maior data; null sem datas', () => {
-    expect(montar([]).periodo).toBeNull();
+  it('intervaloDatas vai da menor à maior data; null sem datas', () => {
+    expect(montar([]).intervaloDatas).toBeNull();
     const r = montar([
       [10, 1, 'aprovado', '2026-02-01'],
       [11, 1, 'aprovado', '2026-01-15'],
       [12, 1, 'pendente'],
     ]);
-    expect(r.periodo).toEqual({ inicio: '2026-01-15', fim: '2026-02-01' });
+    expect(r.intervaloDatas).toEqual({ inicio: '2026-01-15', fim: '2026-02-01' });
   });
 
   it('conta casos por status e testers por situação', () => {

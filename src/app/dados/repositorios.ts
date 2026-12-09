@@ -1,8 +1,10 @@
 import type {
   CamposCaso,
+  CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
   NovoCaso,
+  NovoPeriodo,
   NovoResultado,
   Resultado,
 } from '@dominio';
@@ -14,7 +16,7 @@ import type {
  */
 
 export abstract class RelatorioRepository {
-  /** Todas as linhas de testers, casos e execuções. */
+  /** Testers, casos, o período atual e os resultados dele. */
   abstract carregar(): Promise<DadosRelatorio>;
 }
 
@@ -39,4 +41,10 @@ export abstract class ExecucoesRepository {
   abstract remover(id: number): Promise<void>;
   /** Cria resultados pendentes do tester para cada caso. */
   abstract atribuir(testerId: number, casoIds: readonly number[]): Promise<void>;
+}
+
+export abstract class PeriodosRepository {
+  /** Abre um novo período, que vira o atual (com as atribuições do anterior zeradas, se pedido). */
+  abstract abrir(dados: NovoPeriodo): Promise<void>;
+  abstract editar(id: number, dados: CamposPeriodo): Promise<void>;
 }

@@ -2,15 +2,23 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CamposCaso,
+  CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
   NovoCaso,
+  NovoPeriodo,
   NovoResultado,
   Resultado,
 } from '@dominio';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { ErroAplicacao } from '../../core/erros';
-import { CasosRepository, ExecucoesRepository, RelatorioRepository, TestersRepository } from '../repositorios';
+import {
+  CasosRepository,
+  ExecucoesRepository,
+  PeriodosRepository,
+  RelatorioRepository,
+  TestersRepository,
+} from '../repositorios';
 
 // Implementações dos repositórios que chamam a API (/api).
 // O token de login é anexado pelo interceptor (autenticacao.interceptor.ts).
@@ -90,5 +98,18 @@ export class HttpExecucoesRepository extends ExecucoesRepository {
 
   async atribuir(testerId: number, casoIds: readonly number[]): Promise<void> {
     await chamar(this.http.post(`${API}/testers/${testerId}/atribuicoes`, { casoIds }));
+  }
+}
+
+@Injectable()
+export class HttpPeriodosRepository extends PeriodosRepository {
+  private readonly http = inject(HttpClient);
+
+  async abrir(dados: NovoPeriodo): Promise<void> {
+    await chamar(this.http.post(`${API}/periodos`, dados));
+  }
+
+  async editar(id: number, dados: CamposPeriodo): Promise<void> {
+    await chamar(this.http.patch(`${API}/periodos/${id}`, dados));
   }
 }

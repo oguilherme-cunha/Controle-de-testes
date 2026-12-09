@@ -49,7 +49,7 @@ flowchart LR
 
 | Método e endereço | O que faz |
 |---|---|
-| `GET /api/relatorio` | Testers, casos e resultados (público) |
+| `GET /api/relatorio` | Testers, casos, o período atual e os resultados dele (público) |
 | `POST /api/casos` | Cria um caso, com o primeiro resultado opcional |
 | `PATCH` / `DELETE /api/casos/:id` | Edita / exclui um caso |
 | `POST /api/execucoes` | Adiciona um tester a um caso, com o resultado |
@@ -57,6 +57,8 @@ flowchart LR
 | `POST /api/testers` | Cria um tester |
 | `PATCH` / `DELETE /api/testers/:id` | Edita / exclui um tester (as pendências saem junto) |
 | `POST /api/testers/:id/atribuicoes` | Atribui vários casos ao tester |
+| `POST /api/periodos` | Abre um novo período de testes, que vira o atual |
+| `PATCH /api/periodos/:id` | Edita código, projeto, ambiente, responsável e objetivo do período |
 
 Operações de escrita exigem `Authorization: Bearer <token do Supabase Auth>` de um editor. Erros voltam como `{ "erro": "mensagem" }` com o status adequado (400, 401, 403, 404, 409).
 
@@ -101,11 +103,13 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda ver
 1. Crie um projeto em <https://supabase.com> (região **South America (São Paulo)**).
 2. No **SQL Editor**, rode [supabase/setup.sql](supabase/setup.sql). **Antes, troque `seu-email@exemplo.com` pelo seu e-mail** na última parte do arquivo.
 3. Rode [supabase/testers.sql](supabase/testers.sql).
+4. Rode [supabase/periodos.sql](supabase/periodos.sql).
 
 **Tabelas:**
 - **testers:** as pessoas (nome, usuário do Protheus, área).
 - **casos:** as funcionalidades, uma por módulo, sem repetição.
-- **execucoes:** o resultado de cada pessoa em cada caso. Atribuir um caso a alguém cria um resultado "Pendente".
+- **periodos:** cada rodada de testes (código, projeto, ambiente, responsável, objetivo). O atual é o mais recente.
+- **execucoes:** o resultado de cada pessoa em cada caso, dentro de um período. Atribuir um caso a alguém cria um resultado "Pendente". Abrir um período novo deixa o relatório sem resultados; os anteriores ficam guardados no banco.
 
 ### Criar o usuário de quem vai editar
 
