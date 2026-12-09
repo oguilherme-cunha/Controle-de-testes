@@ -45,6 +45,12 @@ function falsas(papel: Papel = 'editor') {
       criar: (d) => registrar(`periodos.criar ${d.codigo} ${d.responsavel} manter=${d.manterTesters}`),
       editar: (id, d) => registrar(`periodos.editar ${id} ${d.codigo}`),
     },
+    historico: {
+      listar: async (f) => {
+        await registrar(`historico.listar tabela=${f.tabela ?? '-'} antesDe=${f.antesDe ?? '-'} limite=${f.limite}`);
+        return { entradas: [], proximo: null };
+      },
+    },
     permissoes: {
       exigirEditor: async () => {
         if (papel === 'anonimo') throw naoAutenticado();
@@ -226,6 +232,33 @@ describe('API', () => {
       falhas['periodos.criar'] = conflito('já existe um período com esse código.');
       const r = await chamar(deps, 'POST', '/api/periodos', novo);
       expect(r).toMatchObject({ status: 409, corpo: { erro: 'já existe um período com esse código.' } });
+    });
+  });
+
+  describe('histórico', () => {
+    it('GET /api/historico lista com o limite padrão', async () => {
+      const { deps, log } = falsas();
+      const r = await chamar(deps, 'GET', '/api/historico');
+      expect(r).toMatchObject({ status: 200, corpo: { entradas: [], proximo: null } });
+      expect(log).toEqual(['historico.listar tabela=- antesDe=- limite=50']);
+    });
+
+    it('repassa filtro e paginação, e limita o tamanho da página', async () => {
+      const { deps, log } = falsas();
+      await chamar(deps, 'GET', '/api/historico?tabela=execucoes&antesDe=120&limite=500');
+      expect(log).toEqual(['historico.listar tabela=execucoes antesDe=120 limite=100']);
+    });
+
+    it('filtro inválido volta 400', async () => {
+      const { deps, log } = falsas();
+      expect((await chamar(deps, 'GET', '/api/historico?tabela=editores')).status).toBe(400);
+      expect((await chamar(deps, 'GET', '/api/historico?antesDe=abc')).status).toBe(400);
+      expect(log).toEqual([]);
+    });
+
+    it('só editor vê o histórico', async () => {
+      expect((await chamar(falsas('anonimo').deps, 'GET', '/api/historico')).status).toBe(401);
+      expect((await chamar(falsas('leitor').deps, 'GET', '/api/historico')).status).toBe(403);
     });
   });
 });

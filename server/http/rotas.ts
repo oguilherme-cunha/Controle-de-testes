@@ -1,5 +1,6 @@
 import { CasosDeUso } from '../casos-de-uso/casos';
 import { ExecucoesDeUso } from '../casos-de-uso/execucoes';
+import { HistoricoDeUso } from '../casos-de-uso/historico';
 import { PeriodosDeUso } from '../casos-de-uso/periodos';
 import { TestersDeUso } from '../casos-de-uso/testers';
 import {
@@ -12,6 +13,7 @@ import {
   esquemaResultado,
   esquemaTester,
   validarCorpo,
+  validarFiltroHistorico,
   validarId,
 } from './esquemas';
 import { criado, ok, Roteador, semConteudo } from './roteador';
@@ -76,4 +78,9 @@ export const rotas = new Roteador()
   .adicionar('PATCH', '/api/periodos/:id', async ({ deps, corpo, params }) => {
     await new PeriodosDeUso(deps).editar(validarId(params['id']), validarCorpo(esquemaPeriodo, corpo));
     return semConteudo();
-  });
+  })
+
+  // histórico de alterações (só editores)
+  .adicionar('GET', '/api/historico', async ({ deps, consulta }) =>
+    ok(await new HistoricoDeUso(deps).listar(validarFiltroHistorico(consulta))),
+  );

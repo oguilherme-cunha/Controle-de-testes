@@ -3,7 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Autenticacao } from '../../core/autenticacao';
 import { autenticacaoInterceptor } from './autenticacao.interceptor';
-import { HttpCasosRepository, HttpExecucoesRepository, HttpPeriodosRepository } from './repositorios-http';
+import {
+  HttpCasosRepository,
+  HttpExecucoesRepository,
+  HttpHistoricoRepository,
+  HttpPeriodosRepository,
+} from './repositorios-http';
 
 function configurar(token: string | null) {
   TestBed.configureTestingModule({
@@ -14,6 +19,7 @@ function configurar(token: string | null) {
       HttpCasosRepository,
       HttpExecucoesRepository,
       HttpPeriodosRepository,
+      HttpHistoricoRepository,
     ],
   });
   return TestBed.inject(HttpTestingController);
@@ -86,6 +92,18 @@ describe('repositórios HTTP', () => {
     expect(patch.request.method).toBe('PATCH');
     patch.flush(null, { status: 204, statusText: 'No Content' });
     await editar;
+  });
+
+  it('histórico manda só os filtros preenchidos na URL', async () => {
+    const http = configurar('abc');
+    const promessa = TestBed.inject(HttpHistoricoRepository).listar({ tabela: 'casos', antesDe: 40 });
+    await umInstante();
+    const req = http.expectOne((r) => r.url === '/api/historico');
+    expect(req.request.params.get('tabela')).toBe('casos');
+    expect(req.request.params.get('antesDe')).toBe('40');
+    expect(req.request.params.has('limite')).toBe(false);
+    req.flush({ entradas: [], proximo: null });
+    expect(await promessa).toEqual({ entradas: [], proximo: null });
   });
 
   it('falha de rede vira mensagem amigável', async () => {

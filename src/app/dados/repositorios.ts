@@ -3,9 +3,11 @@ import type {
   CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
+  FiltroHistorico,
   NovoCaso,
   NovoPeriodo,
   NovoResultado,
+  PaginaHistorico,
   Resultado,
 } from '@dominio';
 
@@ -47,4 +49,9 @@ export abstract class PeriodosRepository {
   /** Abre um novo período, que vira o atual (com as atribuições do anterior zeradas, se pedido). */
   abstract abrir(dados: NovoPeriodo): Promise<void>;
   abstract editar(id: number, dados: CamposPeriodo): Promise<void>;
+}
+
+export abstract class HistoricoRepository {
+  /** Do mais recente ao mais antigo; só editores. */
+  abstract listar(filtro: FiltroHistorico): Promise<PaginaHistorico>;
 }

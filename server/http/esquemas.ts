@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { STATUS_EXECUCAO } from '../../dominio';
+import { STATUS_EXECUCAO, TABELAS_HISTORICO, type FiltroHistorico } from '../../dominio';
 import { invalido } from '../erros';
 
 // Formato aceito no corpo de cada requisição. Tudo que não passar aqui
@@ -39,6 +39,21 @@ export const esquemaPeriodo = z.object({
 export const esquemaNovoPeriodo = esquemaPeriodo.extend({ manterTesters: z.boolean() });
 
 export const esquemaAtribuicao = z.object({ casoIds: z.array(id).max(1000) });
+
+/** Filtro do histórico vindo da URL: ?tabela=casos&antesDe=120&limite=50 */
+const esquemaFiltroHistorico = z.object({
+  tabela: z.enum(TABELAS_HISTORICO).optional(),
+  antesDe: z.coerce.number().int().positive().optional(),
+  limite: z.coerce.number().int().positive().optional(),
+});
+
+export function validarFiltroHistorico(consulta: URLSearchParams): FiltroHistorico {
+  const valores = Object.fromEntries([...consulta].filter(([, v]) => v !== ''));
+  const r = esquemaFiltroHistorico.safeParse(valores);
+  if (r.success) return r.data;
+  const p = r.error.issues[0];
+  throw invalido(`filtro inválido (${p?.path.join('.') || 'consulta'}: ${p?.message ?? 'formato incorreto'}).`);
+}
 
 /** Valida o corpo; erros viram 400 com o primeiro problema encontrado. */
 export function validarCorpo<T>(esquema: z.ZodType<T>, corpo: unknown): T {

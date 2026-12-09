@@ -116,10 +116,13 @@ begin
   returning id into novo;
 
   if p_manter_testers and anterior is not null then
+    -- a cópia não vai para o histórico (a abertura do período já vai)
+    perform set_config('historico.silencioso', 'on', true);
     insert into public.execucoes (caso_id, tester_id, periodo_id, status, data, observacoes)
     select caso_id, tester_id, novo, 'pendente', null, p_observacao
       from public.execucoes
      where periodo_id = anterior;
+    perform set_config('historico.silencioso', 'off', true);
   end if;
 
   return novo;

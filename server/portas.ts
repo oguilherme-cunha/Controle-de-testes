@@ -3,6 +3,8 @@ import type {
   CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
+  FiltroHistorico,
+  PaginaHistorico,
   NovoPeriodo,
   NovoResultado,
   Resultado,
@@ -49,6 +51,11 @@ export interface PeriodosRepositorio {
   editar(id: number, dados: CamposPeriodo): Promise<void>;
 }
 
+/** Registros gravados pelo próprio banco (triggers); aqui só se lê. */
+export interface HistoricoRepositorio {
+  listar(filtro: Required<Pick<FiltroHistorico, 'limite'>> & FiltroHistorico): Promise<PaginaHistorico>;
+}
+
 /** Quem faz a requisição. */
 export interface Permissoes {
   /** Lança 401 sem login e 403 se não for editor. */
@@ -62,5 +69,6 @@ export interface Dependencias {
   testers: TestersRepositorio;
   execucoes: ExecucoesRepositorio;
   periodos: PeriodosRepositorio;
+  historico: HistoricoRepositorio;
   permissoes: Permissoes;
 }

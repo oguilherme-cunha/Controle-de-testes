@@ -468,3 +468,31 @@ fieldset.campo { padding: 0; }
 /* Componentes Angular: os elementos customizados nascem "inline" */
 app-cabecalho, app-informacoes-gerais, app-resumo-execucao,
 app-aba-casos, app-aba-testers, app-barra-progresso { display: block; }
+
+/* ---------- Histórico ---------- */
+.hist-filtro { display: flex; gap: 6px; flex-wrap: wrap; }
+.hist-filtro button {
+  padding: 6px 14px; border-radius: 999px; font-size: .82rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  transition: border-color .15s, color .15s;
+}
+.hist-filtro button:hover { border-color: var(--primary); color: var(--primary); }
+.hist-filtro button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.historico { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+.hist-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+.hist-topo { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.hist-acao {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  padding: 2px 8px; border-radius: 999px; color: var(--badge-texto); background: var(--primary);
+}
+.hist-acao[data-acao="criou"] { background: var(--aprovado); }
+.hist-acao[data-acao="excluiu"] { background: var(--reprovado); }
+.hist-tipo { font-size: .8rem; color: var(--muted); }
+.hist-desc { font-size: .92rem; }
+.hist-quando { margin-left: auto; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.hist-quem { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.hist-mudancas { list-style: none; margin-top: 8px; font-size: .85rem; display: grid; gap: 2px; }
+.hist-campo { color: var(--muted); }
+.hist-mudancas del { color: var(--reprovado); }
+.hist-mudancas ins { color: var(--aprovado); text-decoration: none; font-weight: 600; }
+.hist-mais { display: flex; justify-content: center; margin-top: 16px; }

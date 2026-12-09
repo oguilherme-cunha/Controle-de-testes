@@ -1,13 +1,15 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CamposCaso,
   CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
+  FiltroHistorico,
   NovoCaso,
   NovoPeriodo,
   NovoResultado,
+  PaginaHistorico,
   Resultado,
 } from '@dominio';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -15,6 +17,7 @@ import { ErroAplicacao } from '../../core/erros';
 import {
   CasosRepository,
   ExecucoesRepository,
+  HistoricoRepository,
   PeriodosRepository,
   RelatorioRepository,
   TestersRepository,
@@ -111,5 +114,18 @@ export class HttpPeriodosRepository extends PeriodosRepository {
 
   async editar(id: number, dados: CamposPeriodo): Promise<void> {
     await chamar(this.http.patch(`${API}/periodos/${id}`, dados));
+  }
+}
+
+@Injectable()
+export class HttpHistoricoRepository extends HistoricoRepository {
+  private readonly http = inject(HttpClient);
+
+  listar(filtro: FiltroHistorico): Promise<PaginaHistorico> {
+    let params = new HttpParams();
+    for (const [chave, valor] of Object.entries(filtro)) {
+      if (valor !== undefined) params = params.set(chave, String(valor));
+    }
+    return chamar(this.http.get<PaginaHistorico>(`${API}/historico`, { params }));
   }
 }

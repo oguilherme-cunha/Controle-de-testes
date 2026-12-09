@@ -5,6 +5,7 @@ import { autenticacaoInterceptor } from './dados/http/autenticacao.interceptor';
 import {
   HttpCasosRepository,
   HttpExecucoesRepository,
+  HttpHistoricoRepository,
   HttpPeriodosRepository,
   HttpRelatorioRepository,
   HttpTestersRepository,
@@ -12,6 +13,7 @@ import {
 import {
   CasosRepository,
   ExecucoesRepository,
+  HistoricoRepository,
   PeriodosRepository,
   RelatorioRepository,
   TestersRepository,
@@ -31,5 +33,6 @@ export const appConfig: ApplicationConfig = {
     { provide: TestersRepository, useClass: HttpTestersRepository },
     { provide: ExecucoesRepository, useClass: HttpExecucoesRepository },
     { provide: PeriodosRepository, useClass: HttpPeriodosRepository },
+    { provide: HistoricoRepository, useClass: HttpHistoricoRepository },
   ],
 };

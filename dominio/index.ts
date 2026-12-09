@@ -4,6 +4,7 @@ export * from './caso';
 export * from './contratos';
 export * from './datas';
 export * from './execucao';
+export * from './historico';
 export * from './periodo';
 export * from './relatorio';
 export * from './status';

@@ -5,6 +5,8 @@ import {
   type CamposCaso,
   type CamposPeriodo,
   type CamposTesterCompleto,
+  type EntradaHistorico,
+  type FiltroHistorico,
   type NovoPeriodo,
   type NovoResultado,
   type Periodo,
@@ -16,6 +18,7 @@ import type {
   CasosRepositorio,
   Dependencias,
   ExecucoesRepositorio,
+  HistoricoRepositorio,
   PeriodosRepositorio,
   Permissoes,
   RelatorioRepositorio,
@@ -42,6 +45,7 @@ export function dependenciasSupabase(token: string | null): Dependencias {
     testers: new SupabaseTesters(sb),
     execucoes: new SupabaseExecucoes(sb),
     periodos: new SupabasePeriodos(sb),
+    historico: new SupabaseHistorico(sb),
     permissoes: new SupabasePermissoes(sb, token),
   };
 }
@@ -245,6 +249,35 @@ class SupabasePeriodos implements PeriodosRepositorio {
     };
     const r = checar(await this.sb.from('periodos').update(linha).eq('id', id).select('id'), this.msgs);
     exigirLinha(r, 'esse período não existe mais.');
+  }
+}
+
+class SupabaseHistorico implements HistoricoRepositorio {
+  constructor(private readonly sb: SupabaseClient) {}
+
+  async listar({ tabela, antesDe, limite }: FiltroHistorico & { limite: number }) {
+    // busca um a mais para saber se há próxima página
+    let consulta = this.sb
+      .from('historico')
+      .select('id,em,usuario,tabela,acao,registro_id,descricao,antes,depois')
+      .order('id', { ascending: false })
+      .limit(limite + 1);
+    if (tabela) consulta = consulta.eq('tabela', tabela);
+    if (antesDe) consulta = consulta.lt('id', antesDe);
+
+    const linhas = checar(await consulta);
+    const entradas: EntradaHistorico[] = linhas.slice(0, limite).map((r) => ({
+      id: r.id,
+      em: r.em,
+      usuario: r.usuario,
+      tabela: r.tabela,
+      acao: r.acao,
+      registroId: r.registro_id,
+      descricao: r.descricao,
+      antes: r.antes,
+      depois: r.depois,
+    }));
+    return { entradas, proximo: linhas.length > limite ? entradas.at(-1)!.id : null };
   }
 }
 
