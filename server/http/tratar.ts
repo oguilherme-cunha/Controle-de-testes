@@ -27,7 +27,7 @@ export async function tratarRequisicao(
   roteador: Roteador = rotas,
 ): Promise<Response> {
   try {
-    const { pathname } = new URL(req.url);
+    const { pathname, searchParams } = new URL(req.url);
     const r = roteador.resolver(req.method, pathname);
     if (r.tipo === 'nao-encontrada') return json(404, { erro: 'endereço não encontrado.' });
     if (r.tipo === 'metodo-nao-permitido') {
@@ -35,7 +35,7 @@ export async function tratarRequisicao(
     }
 
     const corpo = req.method === 'POST' || req.method === 'PATCH' ? await lerJson(req) : undefined;
-    const resposta = await r.manipulador({ params: r.params, corpo, deps: criarDependencias(tokenDe(req)) });
+    const resposta = await r.manipulador({ params: r.params, consulta: searchParams, corpo, deps: criarDependencias(tokenDe(req)) });
     return json(resposta.status, resposta.corpo);
   } catch (erro) {
     if (erro instanceof ErroApi) return json(erro.status, { erro: erro.message });

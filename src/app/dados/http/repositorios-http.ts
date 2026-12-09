@@ -1,16 +1,27 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CamposCaso,
+  CamposPeriodo,
   CamposTesterCompleto,
   DadosRelatorio,
+  FiltroHistorico,
   NovoCaso,
+  NovoPeriodo,
   NovoResultado,
+  PaginaHistorico,
   Resultado,
 } from '@dominio';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { ErroAplicacao } from '../../core/erros';
-import { CasosRepository, ExecucoesRepository, RelatorioRepository, TestersRepository } from '../repositorios';
+import {
+  CasosRepository,
+  ExecucoesRepository,
+  HistoricoRepository,
+  PeriodosRepository,
+  RelatorioRepository,
+  TestersRepository,
+} from '../repositorios';
 
 // Implementações dos repositórios que chamam a API (/api).
 // O token de login é anexado pelo interceptor (autenticacao.interceptor.ts).
@@ -90,5 +101,31 @@ export class HttpExecucoesRepository extends ExecucoesRepository {
 
   async atribuir(testerId: number, casoIds: readonly number[]): Promise<void> {
     await chamar(this.http.post(`${API}/testers/${testerId}/atribuicoes`, { casoIds }));
+  }
+}
+
+@Injectable()
+export class HttpPeriodosRepository extends PeriodosRepository {
+  private readonly http = inject(HttpClient);
+
+  async abrir(dados: NovoPeriodo): Promise<void> {
+    await chamar(this.http.post(`${API}/periodos`, dados));
+  }
+
+  async editar(id: number, dados: CamposPeriodo): Promise<void> {
+    await chamar(this.http.patch(`${API}/periodos/${id}`, dados));
+  }
+}
+
+@Injectable()
+export class HttpHistoricoRepository extends HistoricoRepository {
+  private readonly http = inject(HttpClient);
+
+  listar(filtro: FiltroHistorico): Promise<PaginaHistorico> {
+    let params = new HttpParams();
+    for (const [chave, valor] of Object.entries(filtro)) {
+      if (valor !== undefined) params = params.set(chave, String(valor));
+    }
+    return chamar(this.http.get<PaginaHistorico>(`${API}/historico`, { params }));
   }
 }

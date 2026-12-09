@@ -1,6 +1,7 @@
 import { Caso } from './caso';
 import { normalizarISO, type DataISO } from './datas';
 import { Execucao } from './execucao';
+import type { Periodo } from './periodo';
 import { contar, ehStatusExecucao, type Contagem, type StatusTester } from './status';
 import { Tester } from './tester';
 import { chave, compararPtBR, limpar, unicosOrdenados } from './texto';
@@ -35,9 +36,11 @@ export interface DadosRelatorio {
   testers: readonly DadosTester[];
   casos: readonly DadosCaso[];
   execucoes: readonly DadosExecucao[];
+  /** Período atual (os resultados acima são dele). null se ainda não houver. */
+  periodo?: Periodo | null;
 }
 
-export interface Periodo {
+export interface IntervaloDatas {
   inicio: DataISO;
   fim: DataISO;
 }
@@ -63,6 +66,8 @@ export class Relatorio {
     /** Em ordem de título e módulo. */
     readonly casos: readonly Caso[],
     readonly execucoes: readonly Execucao[],
+    /** Período atual: código, projeto, ambiente, responsável e objetivo. */
+    readonly periodo: Periodo | null,
   ) {
     this.casosPorId = new Map(casos.map((c) => [c.id, c]));
     this.testersPorId = new Map(testers.map((t) => [t.id, t]));
@@ -70,7 +75,7 @@ export class Relatorio {
   }
 
   static vazio(): Relatorio {
-    return new Relatorio([], [], []);
+    return new Relatorio([], [], [], null);
   }
 
   /**
@@ -113,7 +118,7 @@ export class Relatorio {
         e.tester.vincular(e);
       });
 
-    return new Relatorio(testers, casos, execucoes);
+    return new Relatorio(testers, casos, execucoes, dados.periodo ?? null);
   }
 
   casoPorId(id: number): Caso | undefined {
@@ -129,7 +134,7 @@ export class Relatorio {
   }
 
   /** Da data mais antiga à mais recente entre os resultados; null se não houver datas. */
-  get periodo(): Periodo | null {
+  get intervaloDatas(): IntervaloDatas | null {
     const datas = this.execucoes.map((e) => e.data).filter(Boolean).sort();
     return datas.length ? { inicio: datas[0]!, fim: datas.at(-1)! } : null;
   }

@@ -1,9 +1,7 @@
-/** Informações fixas do projeto de testes, mostradas no topo do relatório. */
+/**
+ * Informações fixas do site. Projeto, ambiente, responsável e objetivo
+ * agora são de cada período de testes (tabela periodos).
+ */
 export const PROJETO = {
-  nome: 'Reforma Tributária / Protheus',
-  ambiente: 'Homologação',
-  responsavel: 'Guilherme Cunha Alves',
-  objetivo:
-    'Validar as funcionalidades principais dos módulos do Protheus antes de aplicar a atualização em produção.',
   rodape: 'EcoUrbis © 2026',
 } as const;

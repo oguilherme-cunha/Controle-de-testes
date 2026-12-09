@@ -32,6 +32,21 @@
       >
         Testers <span class="aba-num">{{ numTesters() }}</span>
       </button>
+      @if (podeEditar()) {
+        <button
+          type="button"
+          class="aba"
+          role="tab"
+          id="abaHistorico"
+          data-aba="historico"
+          aria-controls="painelHistorico"
+          [attr.aria-selected]="navegacao.aba() === 'historico'"
+          [tabIndex]="navegacao.aba() === 'historico' ? 0 : -1"
+          (click)="navegacao.irPara('historico')"
+        >
+          Histórico
+        </button>
+      }
     </div>
 
     <app-aba-casos class="painel" id="painelCasos" role="tabpanel" aria-labelledby="abaCasos" [hidden]="navegacao.aba() !== 'casos'" />
@@ -42,6 +57,16 @@
       aria-labelledby="abaTesters"
       [hidden]="navegacao.aba() !== 'testers'"
     />
+    @if (podeEditar()) {
+      <app-aba-historico
+        class="painel"
+        id="painelHistorico"
+        role="tabpanel"
+        aria-labelledby="abaHistorico"
+        [hidden]="navegacao.aba() !== 'historico'"
+        [ativa]="navegacao.aba() === 'historico'"
+      />
+    }
   </section>
 </main>
 

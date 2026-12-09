@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AvisosService } from '../../core/avisos.service';
 import { Autenticacao } from '../../core/autenticacao';
 import { ModaisService } from '../../core/modais.service';
 import { TemaService } from '../../core/tema.service';
-import { PROJETO } from '../../projeto';
+import { RelatorioStore } from '../../aplicacao/relatorio.store';
 
 @Component({
   selector: 'app-cabecalho',
@@ -12,7 +12,7 @@ import { PROJETO } from '../../projeto';
   template: `
     <div class="container topo-inner">
       <div>
-        <p class="eyebrow">{{ projeto.nome }}</p>
+        <p class="eyebrow">{{ nomeProjeto() }}</p>
         <h1>Relatório de Testes</h1>
       </div>
       <div class="acoes">
@@ -43,7 +43,8 @@ export class CabecalhoComponent {
   protected readonly modais = inject(ModaisService);
   protected readonly tema = inject(TemaService);
   private readonly avisos = inject(AvisosService);
-  protected readonly projeto = PROJETO;
+  private readonly store = inject(RelatorioStore);
+  protected readonly nomeProjeto = computed(() => this.store.relatorio().periodo?.nome ?? '');
 
   protected async sair(): Promise<void> {
     await this.auth.sair();

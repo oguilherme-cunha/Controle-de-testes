@@ -16,7 +16,8 @@ export type Modal =
   | { tipo: 'caso'; caso: Caso | null }
   | { tipo: 'execucao'; caso: Caso; execucao: Execucao | null; preencher?: PreenchimentoResultado }
   | { tipo: 'tester'; tester: Tester | null }
-  | { tipo: 'atribuir'; tester: Tester };
+  | { tipo: 'atribuir'; tester: Tester }
+  | { tipo: 'periodo'; modo: 'editar' | 'novo' };
 
 /**
  * Abre e fecha os modais. Quem não está logado é levado ao login
@@ -44,4 +45,6 @@ export class ModaisService {
     this.abrir({ tipo: 'execucao', caso, execucao: null, preencher });
   tester = (tester: Tester | null = null) => this.abrir({ tipo: 'tester', tester });
   atribuir = (tester: Tester) => this.abrir({ tipo: 'atribuir', tester });
+  editarPeriodo = () => this.abrir({ tipo: 'periodo', modo: 'editar' });
+  novoPeriodo = () => this.abrir({ tipo: 'periodo', modo: 'novo' });
 }

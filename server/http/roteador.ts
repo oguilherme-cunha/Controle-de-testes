@@ -5,6 +5,8 @@ export type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 export interface Contexto {
   /** Parâmetros do endereço, ex.: { id: "12" } para /api/casos/:id */
   params: Record<string, string>;
+  /** Parâmetros da URL depois do "?", ex.: ?tabela=casos */
+  consulta: URLSearchParams;
   /** Corpo JSON já lido (undefined em GET/DELETE). */
   corpo: unknown;
   deps: Dependencias;

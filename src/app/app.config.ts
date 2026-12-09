@@ -5,10 +5,19 @@ import { autenticacaoInterceptor } from './dados/http/autenticacao.interceptor';
 import {
   HttpCasosRepository,
   HttpExecucoesRepository,
+  HttpHistoricoRepository,
+  HttpPeriodosRepository,
   HttpRelatorioRepository,
   HttpTestersRepository,
 } from './dados/http/repositorios-http';
-import { CasosRepository, ExecucoesRepository, RelatorioRepository, TestersRepository } from './dados/repositorios';
+import {
+  CasosRepository,
+  ExecucoesRepository,
+  HistoricoRepository,
+  PeriodosRepository,
+  RelatorioRepository,
+  TestersRepository,
+} from './dados/repositorios';
 import { SupabaseAutenticacao } from './dados/supabase/autenticacao-supabase';
 
 export const appConfig: ApplicationConfig = {
@@ -23,5 +32,7 @@ export const appConfig: ApplicationConfig = {
     { provide: CasosRepository, useClass: HttpCasosRepository },
     { provide: TestersRepository, useClass: HttpTestersRepository },
     { provide: ExecucoesRepository, useClass: HttpExecucoesRepository },
+    { provide: PeriodosRepository, useClass: HttpPeriodosRepository },
+    { provide: HistoricoRepository, useClass: HttpHistoricoRepository },
   ],
 };

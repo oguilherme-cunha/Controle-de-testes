@@ -49,7 +49,7 @@ flowchart LR
 
 | Método e endereço | O que faz |
 |---|---|
-| `GET /api/relatorio` | Testers, casos e resultados (público) |
+| `GET /api/relatorio` | Testers, casos, o período atual e os resultados dele (público) |
 | `POST /api/casos` | Cria um caso, com o primeiro resultado opcional |
 | `PATCH` / `DELETE /api/casos/:id` | Edita / exclui um caso |
 | `POST /api/execucoes` | Adiciona um tester a um caso, com o resultado |
@@ -57,6 +57,9 @@ flowchart LR
 | `POST /api/testers` | Cria um tester |
 | `PATCH` / `DELETE /api/testers/:id` | Edita / exclui um tester (as pendências saem junto) |
 | `POST /api/testers/:id/atribuicoes` | Atribui vários casos ao tester |
+| `POST /api/periodos` | Abre um novo período de testes, que vira o atual |
+| `PATCH /api/periodos/:id` | Edita código, projeto, ambiente, responsável, objetivo e datas do período |
+| `GET /api/historico` | Histórico de alterações, do mais recente ao mais antigo (só editores). Filtros: `?tabela=casos\|testers\|execucoes\|periodos`, `?antesDe=<id>` (paginação), `?limite=` (até 100) |
 
 Operações de escrita exigem `Authorization: Bearer <token do Supabase Auth>` de um editor. Erros voltam como `{ "erro": "mensagem" }` com o status adequado (400, 401, 403, 404, 409).
 
@@ -66,6 +69,7 @@ Operações de escrita exigem `Authorization: Bearer <token do Supabase Auth>` d
 - **Domínio compartilhado:** validações e contratos ficam em `dominio/`, então front e API usam as mesmas regras.
 - **Segurança em três camadas:** a interface só mostra a edição para editores, a API confere a permissão, e o banco recusa alterações de quem não é editor (RLS em [supabase/](supabase/)). A API usa o token do próprio usuário, então não precisa da chave secreta.
 - **Domínio imutável:** cada carga gera um novo `Relatorio`; as telas derivam tudo com `computed()`.
+- **Histórico pelo banco:** triggers registram toda criação, edição e exclusão (quem, quando, antes e depois), seja pelo site, pela API ou pelo painel do Supabase. O domínio transforma cada registro em texto legível (`mudancas()` em [dominio/historico.ts](dominio/historico.ts)).
 - **Composição em vez de herança:** o estado de "salvando/erro" dos formulários é um objeto (`EstadoGravacao`) usado por cada modal.
 
 ---
@@ -101,11 +105,15 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) roda ver
 1. Crie um projeto em <https://supabase.com> (região **South America (São Paulo)**).
 2. No **SQL Editor**, rode [supabase/setup.sql](supabase/setup.sql). **Antes, troque `seu-email@exemplo.com` pelo seu e-mail** na última parte do arquivo.
 3. Rode [supabase/testers.sql](supabase/testers.sql).
+4. Rode [supabase/periodos.sql](supabase/periodos.sql).
+5. Rode [supabase/historico.sql](supabase/historico.sql).
 
 **Tabelas:**
 - **testers:** as pessoas (nome, usuário do Protheus, área).
 - **casos:** as funcionalidades, uma por módulo, sem repetição.
-- **execucoes:** o resultado de cada pessoa em cada caso. Atribuir um caso a alguém cria um resultado "Pendente".
+- **periodos:** cada rodada de testes (código, projeto, ambiente, responsável, objetivo e datas). O atual é o mais recente. Ao abrir um novo, dá para manter os testers: as atribuições do anterior são copiadas como Pendente.
+- **execucoes:** o resultado de cada pessoa em cada caso, dentro de um período. Atribuir um caso a alguém cria um resultado "Pendente". Abrir um período novo zera os resultados; os anteriores ficam guardados no banco.
+- **historico:** cada criação, edição e exclusão nas tabelas acima, gravada por triggers. Só editores leem.
 
 ### Criar o usuário de quem vai editar
 

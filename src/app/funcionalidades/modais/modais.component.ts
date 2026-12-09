@@ -4,13 +4,21 @@ import { ModalAtribuirComponent } from './modal-atribuir.component';
 import { ModalCasoComponent } from './modal-caso.component';
 import { ModalExecucaoComponent } from './modal-execucao.component';
 import { ModalLoginComponent } from './modal-login.component';
+import { ModalPeriodoComponent } from './modal-periodo.component';
 import { ModalTesterComponent } from './modal-tester.component';
 
 /** Mostra o modal aberto no ModaisService (cada abertura cria um formulário novo). */
 @Component({
   selector: 'app-modais',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalAtribuirComponent, ModalCasoComponent, ModalExecucaoComponent, ModalLoginComponent, ModalTesterComponent],
+  imports: [
+    ModalAtribuirComponent,
+    ModalCasoComponent,
+    ModalExecucaoComponent,
+    ModalLoginComponent,
+    ModalPeriodoComponent,
+    ModalTesterComponent,
+  ],
   template: `
     @if (modais.aberto(); as m) {
       @switch (m.tipo) {
@@ -28,6 +36,9 @@ import { ModalTesterComponent } from './modal-tester.component';
         }
         @case ('atribuir') {
           <app-modal-atribuir [tester]="m.tester" />
+        }
+        @case ('periodo') {
+          <app-modal-periodo [modo]="m.modo" />
         }
       }
     }

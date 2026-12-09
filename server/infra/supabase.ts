@@ -1,11 +1,25 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { MENSAGENS, observacaoOuPadrao, type CamposCaso, type CamposTesterCompleto, type NovoResultado, type Resultado } from '../../dominio';
+import {
+  MENSAGENS,
+  observacaoOuPadrao,
+  type CamposCaso,
+  type CamposPeriodo,
+  type CamposTesterCompleto,
+  type EntradaHistorico,
+  type FiltroHistorico,
+  type NovoPeriodo,
+  type NovoResultado,
+  type Periodo,
+  type Resultado,
+} from '../../dominio';
 import { environment } from '../../src/environments/environment';
 import { conflito, ErroApi, naoAutenticado, naoEncontrado, semPermissao } from '../erros';
 import type {
   CasosRepositorio,
   Dependencias,
   ExecucoesRepositorio,
+  HistoricoRepositorio,
+  PeriodosRepositorio,
   Permissoes,
   RelatorioRepositorio,
   TestersRepositorio,
@@ -30,6 +44,8 @@ export function dependenciasSupabase(token: string | null): Dependencias {
     casos: new SupabaseCasos(sb),
     testers: new SupabaseTesters(sb),
     execucoes: new SupabaseExecucoes(sb),
+    periodos: new SupabasePeriodos(sb),
+    historico: new SupabaseHistorico(sb),
     permissoes: new SupabasePermissoes(sb, token),
   };
 }
@@ -67,15 +83,42 @@ class SupabaseRelatorio implements RelatorioRepositorio {
   constructor(private readonly sb: SupabaseClient) {}
 
   async carregar() {
-    const [t, c, e] = await Promise.all([
+    const [t, c, p] = await Promise.all([
       this.sb.from('testers').select('id,nome,usuario,area'),
       this.sb.from('casos').select('id,titulo,modulo').order('id'),
-      this.sb.from('execucoes').select('id,caso_id,tester_id,status,data,observacoes').order('id'),
+      this.sb
+        .from('periodos')
+        .select('id,codigo,nome,ambiente,responsavel,objetivo,data_inicio,data_fim')
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
+    const linha = p.error ? checar(p) : p.data;
+    const periodo: Periodo | null = linha && {
+      id: linha.id,
+      codigo: linha.codigo,
+      nome: linha.nome,
+      ambiente: linha.ambiente,
+      responsavel: linha.responsavel,
+      objetivo: linha.objetivo,
+      dataInicio: linha.data_inicio ?? '',
+      dataFim: linha.data_fim ?? '',
+    };
+    // só os resultados do período atual; os anteriores ficam guardados no banco
+    const e = periodo
+      ? checar(
+          await this.sb
+            .from('execucoes')
+            .select('id,caso_id,tester_id,status,data,observacoes')
+            .eq('periodo_id', periodo.id)
+            .order('id'),
+        )
+      : [];
     return {
       testers: checar(t),
       casos: checar(c),
-      execucoes: checar(e).map((r) => ({
+      periodo,
+      execucoes: e.map((r) => ({
         id: r.id,
         casoId: r.caso_id,
         testerId: r.tester_id,
@@ -125,7 +168,7 @@ class SupabaseTesters implements TestersRepositorio {
 
   async excluir(id: number): Promise<void> {
     checar(await this.sb.from('testers').delete().eq('id', id), {
-      emUso: 'essa pessoa tem testes realizados e não pode ser excluída.',
+      emUso: 'essa pessoa tem testes realizados (neste ou em períodos anteriores) e não pode ser excluída.',
     });
   }
 }
@@ -168,6 +211,73 @@ class SupabaseExecucoes implements ExecucoesRepositorio {
 
   async removerPendentesDoTester(testerId: number): Promise<void> {
     checar(await this.sb.from('execucoes').delete().eq('tester_id', testerId).eq('status', 'pendente'));
+  }
+}
+
+class SupabasePeriodos implements PeriodosRepositorio {
+  private readonly msgs = { duplicado: 'já existe um período com esse código.' };
+
+  constructor(private readonly sb: SupabaseClient) {}
+
+  /** Uma chamada só (função abrir_periodo no banco): cria e copia as atribuições juntos. */
+  async criar(d: NovoPeriodo): Promise<void> {
+    checar(
+      await this.sb.rpc('abrir_periodo', {
+        p_codigo: d.codigo,
+        p_nome: d.nome,
+        p_ambiente: d.ambiente,
+        p_responsavel: d.responsavel,
+        p_objetivo: d.objetivo,
+        p_data_inicio: d.dataInicio || null,
+        p_data_fim: d.dataFim || null,
+        p_manter_testers: d.manterTesters,
+        p_observacao: observacaoOuPadrao(''),
+      }),
+      this.msgs,
+    );
+  }
+
+  async editar(id: number, d: CamposPeriodo): Promise<void> {
+    const linha = {
+      codigo: d.codigo,
+      nome: d.nome,
+      ambiente: d.ambiente,
+      responsavel: d.responsavel,
+      objetivo: d.objetivo,
+      data_inicio: d.dataInicio || null,
+      data_fim: d.dataFim || null,
+    };
+    const r = checar(await this.sb.from('periodos').update(linha).eq('id', id).select('id'), this.msgs);
+    exigirLinha(r, 'esse período não existe mais.');
+  }
+}
+
+class SupabaseHistorico implements HistoricoRepositorio {
+  constructor(private readonly sb: SupabaseClient) {}
+
+  async listar({ tabela, antesDe, limite }: FiltroHistorico & { limite: number }) {
+    // busca um a mais para saber se há próxima página
+    let consulta = this.sb
+      .from('historico')
+      .select('id,em,usuario,tabela,acao,registro_id,descricao,antes,depois')
+      .order('id', { ascending: false })
+      .limit(limite + 1);
+    if (tabela) consulta = consulta.eq('tabela', tabela);
+    if (antesDe) consulta = consulta.lt('id', antesDe);
+
+    const linhas = checar(await consulta);
+    const entradas: EntradaHistorico[] = linhas.slice(0, limite).map((r) => ({
+      id: r.id,
+      em: r.em,
+      usuario: r.usuario,
+      tabela: r.tabela,
+      acao: r.acao,
+      registroId: r.registro_id,
+      descricao: r.descricao,
+      antes: r.antes,
+      depois: r.depois,
+    }));
+    return { entradas, proximo: linhas.length > limite ? entradas.at(-1)!.id : null };
   }
 }
 
