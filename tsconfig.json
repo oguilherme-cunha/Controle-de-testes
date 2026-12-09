@@ -16,7 +16,10 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    // A Vercel compila api/ com ESTE arquivo e roda o resultado como CommonJS.
+    // O Angular e os testes voltam para "preserve" em tsconfig.app/spec.json.
+    "module": "commonjs",
+    "moduleResolution": "bundler"
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
