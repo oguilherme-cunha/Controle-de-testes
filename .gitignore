@@ -1,3 +1,29 @@
+# Saída de build
+/dist
+/tmp
+/out-tsc
+
+# Node
+/node_modules
+npm-debug.log
+
+# Angular
+/.angular/cache
+/coverage
+__screenshots__/
+
+# Vercel
 .vercel
+
+# Editores
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Sistema
 .DS_Store
 Thumbs.db

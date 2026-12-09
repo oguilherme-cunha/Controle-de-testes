@@ -1,0 +1,54 @@
+<app-cabecalho />
+
+<main class="container">
+  <app-informacoes-gerais />
+  <app-resumo-execucao />
+
+  <section class="card" id="secaoAbas">
+    <div class="abas" role="tablist" aria-label="Seções do relatório" #abas (keydown)="trocarAbaPeloTeclado($event, abas)">
+      <button
+        type="button"
+        class="aba"
+        role="tab"
+        id="abaCasos"
+        data-aba="casos"
+        aria-controls="painelCasos"
+        [attr.aria-selected]="navegacao.aba() === 'casos'"
+        [tabIndex]="navegacao.aba() === 'casos' ? 0 : -1"
+        (click)="navegacao.irPara('casos')"
+      >
+        Casos de teste <span class="aba-num">{{ numCasos() }}</span>
+      </button>
+      <button
+        type="button"
+        class="aba"
+        role="tab"
+        id="abaTesters"
+        data-aba="testers"
+        aria-controls="painelTesters"
+        [attr.aria-selected]="navegacao.aba() === 'testers'"
+        [tabIndex]="navegacao.aba() === 'testers' ? 0 : -1"
+        (click)="navegacao.irPara('testers')"
+      >
+        Testers <span class="aba-num">{{ numTesters() }}</span>
+      </button>
+    </div>
+
+    <app-aba-casos class="painel" id="painelCasos" role="tabpanel" aria-labelledby="abaCasos" [hidden]="navegacao.aba() !== 'casos'" />
+    <app-aba-testers
+      class="painel"
+      id="painelTesters"
+      role="tabpanel"
+      aria-labelledby="abaTesters"
+      [hidden]="navegacao.aba() !== 'testers'"
+    />
+  </section>
+</main>
+
+<app-modais />
+
+@if (avisos.mensagem(); as msg) {
+  <div class="toast" role="status" aria-live="polite">{{ msg }}</div>
+}
+
+<footer class="container rodape">{{ projeto.rodape }}</footer>

@@ -1,0 +1,75 @@
+<app-dialogo [titulo]="editando() ? 'Editar caso de teste' : 'Novo caso de teste'" (fechar)="modais.fechar()">
+  <form [formGroup]="form" [class.gravando]="estado.gravando()" novalidate (ngSubmit)="salvar(false)">
+    <div class="campos">
+      <label class="campo campo-full">
+        <span>Funcionalidade *</span>
+        <input #campoTitulo formControlName="titulo" autocomplete="off" autofocus />
+      </label>
+      <label class="campo campo-full">
+        <span>Módulo *</span>
+        <input formControlName="modulo" list="lstModulos" autocomplete="off" />
+      </label>
+    </div>
+    <datalist id="lstModulos">
+      @for (m of relatorio().modulos; track m) {
+        <option [value]="m"></option>
+      }
+    </datalist>
+
+    @if (!editando()) {
+      <!-- Só no cadastro: já registra o primeiro tester (opcional) -->
+      <fieldset class="bloco">
+        <legend>Tester <small>(opcional — dá para atribuir depois)</small></legend>
+        <div class="campos">
+          <label class="campo campo-full">
+            <span>Tester</span>
+            <select formControlName="tester">
+              <option [ngValue]="null">— Sem tester por enquanto —</option>
+              @for (t of relatorio().testers; track t.id) {
+                <option [ngValue]="t.id">{{ t.nome }} — {{ t.areaOuPadrao }}</option>
+              }
+            </select>
+          </label>
+          <fieldset class="campo campo-full" [disabled]="form.controls.status.disabled">
+            <span>Resultado</span>
+            <div class="segmentado">
+              @for (s of statusOpcoes; track s.valor) {
+                <label><input type="radio" formControlName="status" [value]="s.valor" [attr.data-status]="s.valor" /><span>{{ s.rotulo }}</span></label>
+              }
+            </div>
+          </fieldset>
+          <label class="campo">
+            <span>Data</span>
+            <input type="date" formControlName="data" />
+          </label>
+          <label class="campo campo-full">
+            <span>Observação</span>
+            <textarea formControlName="observacoes" rows="3" placeholder="Deixe em branco para “Sem observações.”"></textarea>
+          </label>
+        </div>
+      </fieldset>
+    }
+
+    @if (estado.erro()) {
+      <div class="erro-form">
+        <span class="erro-txt">{{ estado.erro() }}</span>
+        @if (existente()) {
+          <button type="button" class="btn-sec btn-mini" (click)="abrirExistente()">
+            {{ form.controls.tester.value !== null && !editando() ? 'Adicionar o tester nesse caso' : 'Abrir caso existente' }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="modal-acoes">
+      @if (editando()) {
+        <button type="button" class="btn-perigo" (click)="excluir()">Excluir caso</button>
+      }
+      <button type="button" class="btn-sec" (click)="modais.fechar()">Cancelar</button>
+      @if (!editando()) {
+        <button type="button" class="btn-sec" (click)="salvar(true)">Adicionar e continuar</button>
+      }
+      <button type="submit" class="btn-primario btn-confirmar">{{ editando() ? 'Salvar alterações' : 'Adicionar' }}</button>
+    </div>
+  </form>
+</app-dialogo>

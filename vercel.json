@@ -1,3 +1,7 @@
 {
-  "cleanUrls": true
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "angular",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/relatorio-de-testes/browser",
+  "rewrites": [{ "source": "/api/:caminho*", "destination": "/api" }]
 }

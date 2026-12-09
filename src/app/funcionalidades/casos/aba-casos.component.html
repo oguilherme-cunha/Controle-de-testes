@@ -1,0 +1,136 @@
+<div class="filtros">
+  <input
+    type="search"
+    class="busca"
+    placeholder="Buscar…"
+    aria-label="Buscar casos de teste"
+    [value]="visao.filtros.busca()"
+    (input)="visao.filtros.busca.set($any($event.target).value)"
+  />
+  <app-filtros [estado]="visao.filtros" [itens]="todos()" />
+  @if (podeEditar()) {
+    <button type="button" class="btn-primario empurra" (click)="modais.caso()">+ Novo caso de teste</button>
+  }
+</div>
+
+<div class="filtros-ativos">
+  <app-chips-filtro [estado]="visao.filtros" />
+  <span class="contagem">{{ contagem() }}</span>
+</div>
+
+<div class="tabela-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Funcionalidade</th>
+        <th>Módulo</th>
+        <th>Testers</th>
+        <th>Status</th>
+        <th>Última data</th>
+        @if (podeEditar()) {
+          <th class="col-acoes"><span class="sr-only">Ações</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of visiveis(); track c.id) {
+        @let aberto = visao.abertos().has(c.id);
+        <tr class="linha" [class.aberta]="aberto" (click)="visao.alternarDetalhe(c.id)">
+          <td>
+            {{ c.titulo }}
+            @if (c.temObservacao) {
+              <span class="tag-obs" title="Tem observação" aria-label="Tem observação">💬</span>
+            }
+          </td>
+          <td>{{ c.modulo }}</td>
+          <td>
+            @if (c.execucoes.length) {
+              @let t = testers(c);
+              <span [title]="t.todos">
+                {{ t.nomes }}
+                @if (t.mais) {
+                  <span class="mais">+{{ t.mais }}</span>
+                }
+              </span>
+            } @else {
+              <span class="apagado">Sem tester</span>
+            }
+          </td>
+          <td>
+            <app-badge [status]="visual[c.status]" />
+            @if (c.execucoes.length > 1) {
+              <small class="sub-status">{{ c.aprovacoes }} de {{ c.execucoes.length }} aprovaram</small>
+            }
+          </td>
+          <td>{{ paraBR(c.ultimaData) || '—' }}</td>
+          @if (podeEditar()) {
+            <td class="col-acoes">
+              <button
+                type="button"
+                class="btn-editar"
+                title="Editar caso"
+                aria-label="Editar caso"
+                (click)="$event.stopPropagation(); modais.caso(c)"
+              >
+                ✎
+              </button>
+            </td>
+          }
+        </tr>
+        <tr class="detalhe" [hidden]="!aberto">
+          <td [attr.colspan]="podeEditar() ? 6 : 5">
+            <div class="execs">
+              @for (e of c.execucoes; track e.id) {
+                <div class="exec">
+                  <div class="exec-quem">
+                    <strong>{{ e.tester.nome }}</strong>
+                    <small>{{ e.tester.areaOuPadrao }}</small>
+                  </div>
+                  <div class="exec-status">
+                    <app-badge [status]="visual[e.status]" />
+                    <small>{{ paraBR(e.data) || 'sem data' }}</small>
+                  </div>
+                  <p class="exec-obs" [class.apagado]="!e.temObservacao">
+                    {{ e.temObservacao ? e.observacoes : 'Sem observações.' }}
+                  </p>
+                  @if (podeEditar()) {
+                    <button
+                      type="button"
+                      class="btn-editar"
+                      title="Editar resultado"
+                      [attr.aria-label]="'Editar resultado de ' + e.tester.nome"
+                      (click)="modais.editarResultado(e)"
+                    >
+                      ✎
+                    </button>
+                  }
+                </div>
+              } @empty {
+                <p class="apagado">Nenhum tester atribuído a este caso.</p>
+              }
+              @if (podeEditar()) {
+                <button type="button" class="btn-sec btn-mini" (click)="modais.adicionarTester(c)">+ Adicionar tester</button>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (erro(); as e) {
+  <p class="vazio">Não foi possível carregar os dados: {{ e }}</p>
+} @else if (!carregando() && !filtrados().length) {
+  <p class="vazio">Nenhum caso encontrado.</p>
+}
+
+@if (!imprimindo() && filtrados().length > porPagina) {
+  <app-paginacao
+    aria-label="Paginação dos casos de teste"
+    [pagina]="pagina()"
+    [quantidade]="filtrados().length"
+    [porPagina]="porPagina"
+    (mudou)="mudarPagina($event)"
+  />
+}
